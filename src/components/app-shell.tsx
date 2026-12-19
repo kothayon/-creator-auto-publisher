@@ -67,7 +67,7 @@ export function AppShell({ children, demo, userEmail, settings, onEmergencyStop,
       </div>
 
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 px-1 pt-1.5 backdrop-blur-lg lg:hidden" aria-label="Mobile navigation">
-        <div className="mx-auto grid max-w-lg grid-cols-5">
+        <div className="mx-auto grid max-w-lg grid-cols-6">
           {nav.map((item) => {
             const active = item.to === "/" ? location.pathname === "/" : location.pathname.startsWith(item.to);
             return <Link key={item.to} to={item.to} className={cn("flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-bold", active ? "text-primary" : "text-muted-foreground")}><item.icon className={cn("size-5", active && "stroke-[2.5]")} /><span>{item.label === "Connections" ? "Connect" : item.label}</span></Link>;
