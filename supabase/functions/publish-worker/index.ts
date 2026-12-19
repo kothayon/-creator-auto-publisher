@@ -70,8 +70,9 @@ async function publishYoutube(job: any) {
     const detail = await media.text().catch(() => "");
     throw new Error("Could not download source video from Drive (" + media.status + "): " + detail.slice(0, 300));
   }
-  const title = fill(settings.title_template || "{{file_name}}", video.name).slice(0, 100) || video.name.slice(0, 100);
-  const description = fill(settings.caption_template || "{{file_name}}", video.name).slice(0, 5000);
+  const { data: seo } = await admin.from("video_seo").select("title,description,tags").eq("video_id", video.id).eq("user_id", job.user_id).maybeSingle();
+  const title = (seo?.title || fill(settings.title_template || "{{file_name}}", video.name)).slice(0, 100) || video.name.slice(0, 100);
+  const description = (seo?.description || fill(settings.caption_template || "{{file_name}}", video.name)).slice(0, 5000);
   const metadata = {
     snippet: { title, description, tags: (seo?.tags ?? settings.youtube_tags ?? []).slice(0, 500), categoryId: "22" },
     status: { privacyStatus: settings.youtube_privacy || "private", selfDeclaredMadeForKids: false },
