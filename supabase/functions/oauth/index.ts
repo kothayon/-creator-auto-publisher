@@ -1,10 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"GET, POST, OPTIONS"};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});
-const b64=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes));
-const fromB64=(value:string)=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+const b64=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
+const fromB64=(value:string)=>{const v=value.replaceAll("-","+").replaceAll("_","/");return Uint8Array.from(atob(v+"=".repeat((4-v.length%4)%4)),c=>c.charCodeAt(0))};
 async function digest(value:string){return b64(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))))}
-async function encrypt(value:string,secret:string){const key=await crypto.subtle.importKey("raw",fromB64(secret),{name:"AES-GCM"},false,["encrypt"]);const iv=crypto.getRandomValues(new Uint8Array(12));const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(value));return {cipher:b64(new Uint8Array(encrypted)),iv:b64(iv)}}
+async function encrypt(value:string,secret:string){const raw=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(secret));const key=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt"]);const iv=crypto.getRandomValues(new Uint8Array(12));const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(value));return b64(iv)+"."+b64(new Uint8Array(encrypted))}
 const projectUrl=Deno.env.get("SUPABASE_URL")!;
 const admin=createClient(projectUrl,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 Deno.serve(async(req)=>{
@@ -55,11 +55,10 @@ Deno.serve(async(req)=>{
   const provider=stateRow.provider;
   const {data:account,error:accountError}=await admin.from("connected_accounts").upsert({user_id:stateRow.user_id,provider,status:"connected",external_account_id:externalId,external_account_name:externalName,scopes:token.scope?.split(" ")??[],connected_at:new Date().toISOString(),token_expires_at:token.expires_in?new Date(Date.now()+token.expires_in*1000).toISOString():null,last_error:null},{onConflict:"user_id,provider"}).select("id").single();
   if(accountError||!account)return json({ok:false,message:"Could not save provider account."},500);
-  const access=await encrypt(token.access_token,encryptionSecret);
-  let refresh=token.refresh_token??null;
-  if(!refresh){const {data:old}=await admin.from("provider_tokens").select("refresh_token_ciphertext,encryption_iv").eq("connected_account_id",account.id).maybeSingle();if(old?.refresh_token_ciphertext)refresh="";}
-  const refreshCipher=refresh?await encrypt(refresh,encryptionSecret):null;
-  const {error:tokenError}=await admin.from("provider_tokens").upsert({connected_account_id:account.id,access_token_ciphertext:access.cipher,refresh_token_ciphertext:refreshCipher?.cipher??null,encryption_iv:JSON.stringify({access:access.iv,refresh:refreshCipher?.iv??null})},{onConflict:"connected_account_id"});
+  const accessCipher=await encrypt(token.access_token,encryptionSecret);
+  const {data:previous}=await admin.from("provider_tokens").select("refresh_token_ciphertext").eq("connected_account_id",account.id).maybeSingle();
+  const refreshCipher=token.refresh_token?await encrypt(token.refresh_token,encryptionSecret):previous?.refresh_token_ciphertext??null;
+  const {error:tokenError}=await admin.from("provider_tokens").upsert({connected_account_id:account.id,access_token_ciphertext:accessCipher,refresh_token_ciphertext:refreshCipher,encryption_iv:"aes-gcm-v1-envelope"},{onConflict:"connected_account_id"});
   if(tokenError)return json({ok:false,message:"Connected, but secure token storage failed."},500);
   await admin.from("activity_logs").insert({user_id:stateRow.user_id,event_type:"connection.connected",severity:"success",message:provider+" OAuth connected"});
   return json({ok:true,message:provider+" connected successfully. Return to your dashboard."});
