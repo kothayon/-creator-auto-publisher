@@ -61,7 +61,7 @@ Deno.serve(async(req)=>{
   const {error:tokenError}=await admin.from("provider_tokens").upsert({connected_account_id:account.id,access_token_ciphertext:accessCipher,refresh_token_ciphertext:refreshCipher,encryption_iv:"aes-gcm-v1-envelope"},{onConflict:"connected_account_id"});
   if(tokenError)return json({ok:false,message:"Connected, but secure token storage failed."},500);
   await admin.from("activity_logs").insert({user_id:stateRow.user_id,event_type:"connection.connected",severity:"success",message:provider+" OAuth connected"});
-  return json({ok:true,message:provider+" connected successfully. Return to your dashboard."});
+  return Response.redirect(projectUrl+"/functions/v1/app?connected="+encodeURIComponent(provider),302);
  }
  return json({ok:false,message:"Method not allowed"},405);
 });
