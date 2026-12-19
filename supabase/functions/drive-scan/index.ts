@@ -63,10 +63,17 @@ Deno.serve(async(req)=>{
  const {data:videoRows}=await admin.from("videos").select("id,name,detected_at").eq("user_id",userId).order("detected_at",{ascending:true}).limit(2000);
  const {data:existingJobs}=await admin.from("publication_jobs").select("video_id,platform").eq("user_id",userId);
  const alreadyQueued=new Set((existingJobs??[]).map(j=>j.video_id));
- const candidates=(videoRows??[]).filter(v=>!alreadyQueued.has(v.id)).slice(0,settings.daily_cap);
+ const timezone=settings.timezone||"Asia/Kolkata";
+ const dayKey=(date:Date)=>new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+ const today=dayKey(new Date());
+ const {data:todayJobs}=await admin.from("publication_jobs").select("video_id,created_at").eq("user_id",userId).gte("created_at",new Date(Date.now()-36*60*60*1000).toISOString());
+ const videosAlreadyScheduledToday=new Set((todayJobs??[]).filter(j=>dayKey(new Date(j.created_at))===today).map(j=>j.video_id));
+ const dailyCap=Math.max(0,Number(settings.daily_cap??3));
+ const remaining=Math.max(0,dailyCap-videosAlreadyScheduledToday.size);
+ const candidates=(videoRows??[]).filter(v=>!alreadyQueued.has(v.id)).slice(0,remaining);
  let jobsAdded=0;
- for(const video of candidates)for(const platform of enabledPlatforms){
-  const {error}=await admin.from("publication_jobs").insert({user_id:userId,video_id:video.id,platform,status:"queued",scheduled_for:new Date(Date.now()+jobsAdded*60*60*1000).toISOString()});
+ for(const [videoIndex,video] of candidates.entries())for(const platform of enabledPlatforms){
+  const {error}=await admin.from("publication_jobs").insert({user_id:userId,video_id:video.id,platform,status:"queued",scheduled_for:new Date(Date.now()+videoIndex*60*60*1000).toISOString()});
   if(!error)jobsAdded++;
  }
  await admin.from("settings").update({last_polled_at:new Date().toISOString()}).eq("user_id",userId);
