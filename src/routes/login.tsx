@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle2, LoaderCircle, Mail, ShieldCheck } from "lucide-react";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
-import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { BrandMark, GoogleMark } from "@/components/brand";
@@ -55,26 +53,19 @@ function LoginPage() {
     await navigate({ to: "/" });
   };
 
-  const social = async (provider: "google" | "lovable") => {
+  const social = async () => {
     setBusy(true);
-    if (provider === "google") {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: window.location.origin,
-          queryParams: { prompt: "select_account" },
-        },
-      });
-      if (error) {
-        setBusy(false);
-        toast.error(error.message);
-      }
-      return;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin,
+        queryParams: { prompt: "select_account" },
+      },
+    });
+    if (error) {
+      setBusy(false);
+      toast.error(error.message);
     }
-    const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
-    if (result.error) { setBusy(false); toast.error(result.error.message); return; }
-    if (result.redirected) return;
-    setBusy(false); await navigate({ to: "/" });
   };
 
   return <div className="min-h-screen bg-background lg:grid lg:grid-cols-[1.05fr_1fr]">
@@ -95,9 +86,8 @@ function LoginPage() {
             {mode !== "forgot" && <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label>{mode === "signin" && <button type="button" onClick={() => setMode("forgot")} className="text-xs font-semibold text-primary">Forgot password?</button>}</div><Input id="password" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} className="h-12 rounded-xl" /></div>}
             <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl">{busy && <LoaderCircle className="animate-spin" />}{mode === "signup" ? "Create owner account" : mode === "forgot" ? "Send reset link" : "Sign in"}</Button>
           </form>
-          {mode !== "forgot" && <><div className="my-6 flex items-center gap-3"><span className="h-px flex-1 bg-border" /><span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">or continue with</span><span className="h-px flex-1 bg-border" /></div><div className="grid gap-3 sm:grid-cols-2">
-            <Button type="button" variant="outline" disabled={busy} onClick={() => social("google")} className="h-12 rounded-xl border-google-border bg-google px-3 font-medium text-google-foreground hover:bg-google/90 hover:text-google-foreground"><GoogleMark />Continue with Google</Button>
-            <Button type="button" variant="outline" disabled={busy} onClick={() => social("lovable")} className="h-12 rounded-xl px-3"><LovableMark className="size-[18px]" />Continue with Lovable</Button>
+          {mode !== "forgot" && <><div className="my-6 flex items-center gap-3"><span className="h-px flex-1 bg-border" /><span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">or continue with</span><span className="h-px flex-1 bg-border" /></div><div className="grid gap-3">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => social()} className="h-12 rounded-xl border-google-border bg-google px-3 font-medium text-google-foreground hover:bg-google/90 hover:text-google-foreground"><GoogleMark />Continue with Google</Button>
           </div></>}
           <p className="mt-6 text-center text-sm text-muted-foreground">{mode === "signup" ? "Already have an account?" : "New to this workspace?"} <button onClick={() => setMode(mode === "signup" ? "signin" : "signup")} className="font-bold text-primary">{mode === "signup" ? "Sign in" : "Create account"}</button></p>
         </>}
