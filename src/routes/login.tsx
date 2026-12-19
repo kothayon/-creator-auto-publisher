@@ -57,9 +57,21 @@ function LoginPage() {
 
   const social = async (provider: "google" | "lovable") => {
     setBusy(true);
-    const result = provider === "google"
-      ? await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin, extraParams: { prompt: "select_account" } })
-      : await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
+    if (provider === "google") {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) {
+        setBusy(false);
+        toast.error(error.message);
+      }
+      return;
+    }
+    const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
     if (result.error) { setBusy(false); toast.error(result.error.message); return; }
     if (result.redirected) return;
     setBusy(false); await navigate({ to: "/" });
