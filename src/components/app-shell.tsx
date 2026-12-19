@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { Activity, Clapperboard, FileVideo, LayoutDashboard, LogOut, Octagon, Pause, Play, Settings2, ShieldCheck } from "lucide-react";
+import { Activity, Clapperboard, FileVideo, LayoutDashboard, LogOut, Octagon, Pause, Play, Settings2, ShieldCheck, Youtube } from "lucide-react";
 import { BrandMark } from "./brand";
 import { Button } from "./ui/button";
 import type { SettingsDTO } from "@/lib/app-types";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const nav = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
-  { to: "/library", label: "Library", icon: FileVideo },
+  { to: "/library", label: "Library", icon: FileVideo },\n  { to: "/youtube-studio", label: "YouTube Studio", icon: Youtube },
   { to: "/activity", label: "Activity", icon: Activity },
   { to: "/setup", label: "Connections", icon: Clapperboard },
   { to: "/settings", label: "Settings", icon: Settings2 },
