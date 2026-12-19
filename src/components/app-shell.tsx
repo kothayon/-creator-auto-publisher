@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 
 const nav = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
-  { to: "/library", label: "Library", icon: FileVideo },\n  { to: "/youtube-studio", label: "YouTube Studio", icon: Youtube },
+  { to: "/library", label: "Library", icon: FileVideo },
+  { to: "/youtube-studio", label: "YouTube Studio", icon: Youtube },
   { to: "/activity", label: "Activity", icon: Activity },
   { to: "/setup", label: "Connections", icon: Clapperboard },
   { to: "/settings", label: "Settings", icon: Settings2 },
