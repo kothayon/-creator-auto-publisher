@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -7,7 +7,6 @@ import { DashboardView } from "@/components/dashboard-view";
 import { BrandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { demoSnapshot } from "@/lib/demo-data";
 import { dashboardQueryOptions } from "@/lib/queries";
 import { controlAutomation } from "@/lib/settings.functions";
 import { scanDriveNow } from "@/lib/publishing.functions";
@@ -34,18 +33,19 @@ function Index() {
   const control = useMutation({ mutationFn: runControl, onSuccess: (result) => { result.ok ? toast.success(result.message) : toast.error(result.message); refresh(); }, onError: () => toast.error("Automation could not be changed.") });
   const scan = useMutation({ mutationFn: runScan, onSuccess: (result) => { result.ok ? toast.success(result.message) : toast.warning(result.message); refresh(); }, onError: () => toast.error("Drive check failed before any upload was attempted.") });
 
-  if (auth.loading || (auth.user && liveQuery.isLoading)) return <div className="flex min-h-screen items-center justify-center"><div className="text-center"><BrandMark className="mx-auto size-12 animate-pulse" /><p className="mt-4 text-sm font-semibold text-muted-foreground">Opening your workspace…</p></div></div>;
+  if (auth.loading) return <div className="flex min-h-screen items-center justify-center"><div className="text-center"><BrandMark className="mx-auto size-12 animate-pulse" /><p className="mt-4 text-sm font-semibold text-muted-foreground">Opening your workspace…</p></div></div>;
 
-  const demo = !auth.user;
-  const data = demo ? demoSnapshot : liveQuery.data;
+  if (!auth.user) return <Navigate to="/login" />;
+  if (liveQuery.isLoading) return <div className="flex min-h-screen items-center justify-center"><div className="text-center"><BrandMark className="mx-auto size-12 animate-pulse" /><p className="mt-4 text-sm font-semibold text-muted-foreground">Loading live data…</p></div></div>;
+  const demo = false;
+  const data = liveQuery.data;
   if (!data) return <div className="flex min-h-screen items-center justify-center p-6"><div className="max-w-md rounded-2xl border bg-card p-6 text-center"><p className="font-extrabold">The live workspace could not load</p><p className="mt-2 text-sm text-muted-foreground">No publishing action was taken. Check your connection and try again.</p><Button className="mt-5" onClick={() => liveQuery.refetch()}>Try again</Button></div></div>;
 
   const changeControl = (action: "pause" | "resume" | "emergency_stop") => {
-    if (demo) { toast.info("Demo mode is read-only. Sign in to control real automation."); return; }
     control.mutate({ data: { action } });
   };
 
   return <AppShell demo={demo} userEmail={auth.user?.email} settings={data.settings} onEmergencyStop={() => changeControl("emergency_stop")} onPauseResume={() => changeControl(data.settings.automation_paused ? "resume" : "pause")} onSignOut={() => { void auth.signOut(); }}>
-    <DashboardView data={data} demo={demo} authenticated={Boolean(auth.user)} scanning={scan.isPending} onScan={() => demo ? toast.info("Demo mode never calls Google Drive.") : scan.mutate({ data: undefined })} />
+    <DashboardView data={data} demo={demo} authenticated={Boolean(auth.user)} scanning={scan.isPending} onScan={() => scan.mutate({ data: undefined })} />
   </AppShell>;
 }
