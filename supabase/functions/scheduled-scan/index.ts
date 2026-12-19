@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   const admin = createClient(supabaseUrl, serviceKey);
   const { data: rows, error } = await admin
     .from("settings")
-    .select("user_id")
+    .select("user_id,youtube_auto_reply_enabled")
     .eq("automation_paused", false)
     .eq("emergency_stop", false)
     .limit(500);
@@ -45,6 +45,11 @@ Deno.serve(async (req) => {
       });
       const data = await response.json().catch(() => ({}));
       results.push({ ok: response.ok && data.ok === true, status: response.status });
+      if (row.youtube_auto_reply_enabled) {
+        const replyResponse = await fetch(supabaseUrl + "/functions/v1/youtube-tools", { method: "POST", headers: { "Content-Type": "application/json", "x-publish-worker-secret": expected }, body: JSON.stringify({ action: "reply_comments", user_id: row.user_id }) });
+        const replyData = await replyResponse.json().catch(() => ({}));
+        results.push({ ok: replyResponse.ok && replyData.ok === true, status: replyResponse.status, task: "youtube_auto_reply" });
+      }
     } catch {
       results.push({ ok: false, status: 0 });
     }
