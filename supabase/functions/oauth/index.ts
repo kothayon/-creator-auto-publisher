@@ -27,7 +27,7 @@ Deno.serve(async(req)=>{
   const url=new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.searchParams.set("client_id",clientId);url.searchParams.set("redirect_uri",callbackUrl);url.searchParams.set("response_type","code");
   url.searchParams.set("access_type","offline");url.searchParams.set("prompt","consent");url.searchParams.set("include_granted_scopes","true");
-  url.searchParams.set("scope",provider==="drive"?"https://www.googleapis.com/auth/drive.readonly":"https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly");
+  url.searchParams.set("scope",provider==="drive"?"https://www.googleapis.com/auth/drive.readonly":"https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly");
   url.searchParams.set("state",state);
   return json({ok:true,authorizationUrl:url.toString()});
  }
