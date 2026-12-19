@@ -35,13 +35,13 @@ function LoginPage() {
   const emailSubmit = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true);
     if (mode === "forgot") {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}reset-password` });
       setBusy(false);
       if (error) { toast.error(error.message); return; }
       setConfirmationSent(true); return;
     }
     if (mode === "signup") {
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: window.location.origin } });
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` } });
       setBusy(false);
       if (error) { toast.error(error.message); return; }
       if (!data.session) { setConfirmationSent(true); return; }
@@ -58,7 +58,7 @@ function LoginPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: window.location.origin,
+        redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
         queryParams: { prompt: "select_account" },
       },
     });
