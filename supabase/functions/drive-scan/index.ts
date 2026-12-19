@@ -59,12 +59,13 @@ Deno.serve(async(req)=>{
   if(error||!video)continue;
   if(!existing)newVideos++;
  }
- const {data:videoRows}=await admin.from("videos").select("id,name,detected_at").eq("user_id",userId).order("detected_at",{ascending:true}).limit(settings.daily_cap);
  const enabledPlatforms=[...(settings.youtube_enabled?["youtube"]:[]),...(settings.instagram_enabled?["instagram"]:[])];
+ const {data:videoRows}=await admin.from("videos").select("id,name,detected_at").eq("user_id",userId).order("detected_at",{ascending:true}).limit(2000);
+ const {data:existingJobs}=await admin.from("publication_jobs").select("video_id,platform").eq("user_id",userId);
+ const alreadyQueued=new Set((existingJobs??[]).map(j=>j.video_id));
+ const candidates=(videoRows??[]).filter(v=>!alreadyQueued.has(v.id)).slice(0,settings.daily_cap);
  let jobsAdded=0;
- for(const video of videoRows??[])for(const platform of enabledPlatforms){
-  const {data:prior}=await admin.from("publication_jobs").select("id").eq("video_id",video.id).eq("platform",platform).maybeSingle();
-  if(prior)continue;
+ for(const video of candidates)for(const platform of enabledPlatforms){
   const {error}=await admin.from("publication_jobs").insert({user_id:userId,video_id:video.id,platform,status:"queued",scheduled_for:new Date(Date.now()+jobsAdded*60*60*1000).toISOString()});
   if(!error)jobsAdded++;
  }
