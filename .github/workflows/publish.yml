@@ -1,0 +1,28 @@
+name: Scheduled Video Publisher
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Process due publication jobs
+        env:
+          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
+        run: |
+          if [ -z "$PUBLISH_WORKER_SECRET" ]; then
+            echo "::error::Add PUBLISH_WORKER_SECRET to GitHub Actions repository secrets."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Content-Type: application/json" \
+            --header "x-publish-worker-secret: $PUBLISH_WORKER_SECRET" \
+            --data '{}' \
+            "https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/publish-worker"
