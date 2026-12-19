@@ -12,7 +12,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Process due publication jobs
+      - name: Scan connected Google Drive folders
         env:
           PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
         run: |
@@ -20,6 +20,17 @@ jobs:
             echo "::error::Add PUBLISH_WORKER_SECRET to GitHub Actions repository secrets."
             exit 1
           fi
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Content-Type: application/json" \
+            --header "x-publish-worker-secret: $PUBLISH_WORKER_SECRET" \
+            --data '{}' \
+            "https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/scheduled-scan"
+
+      - name: Process due publication jobs
+        env:
+          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
+        run: |
           curl --fail-with-body --silent --show-error \
             --request POST \
             --header "Content-Type: application/json" \
