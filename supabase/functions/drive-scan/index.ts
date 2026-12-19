@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-publish-worker-secret","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});
 const b64=(bytes:Uint8Array)=>btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 const fromB64=(value:string)=>{const v=value.replaceAll("-","+").replaceAll("_","/");return Uint8Array.from(atob(v+"=".repeat((4-v.length%4)%4)),c=>c.charCodeAt(0))};
@@ -9,10 +9,19 @@ const url=Deno.env.get("SUPABASE_URL")!,admin=createClient(url,Deno.env.get("SUP
 async function driveGet(path:string,token:string,params:Record<string,string>={}){const u=new URL("https://www.googleapis.com/drive/v3/"+path);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);const r=await fetch(u,{headers:{Authorization:"Bearer "+token}});const body=await r.json();if(!r.ok)throw new Error(body.error?.message??"Google Drive request failed");return body}
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
- const authHeader=req.headers.get("Authorization");if(!authHeader?.startsWith("Bearer "))return json({ok:false,message:"Login required"},401);
- const userClient=createClient(url,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:authHeader}}});
- const {data:auth,error:authError}=await userClient.auth.getUser();if(authError||!auth.user)return json({ok:false,message:"Login required"},401);
- const userId=auth.user.id;
+ const workerSecret=Deno.env.get("PUBLISH_WORKER_SECRET");
+ const suppliedSecret=req.headers.get("x-publish-worker-secret");
+ let userId:string;
+ if(workerSecret&&suppliedSecret&&suppliedSecret===workerSecret){
+  let payload:{user_id?:string}={};try{payload=await req.json()}catch{}
+  if(!payload.user_id)return json({ok:false,message:"user_id required for scheduled scan"},400);
+  userId=payload.user_id;
+ }else{
+  const authHeader=req.headers.get("Authorization");if(!authHeader?.startsWith("Bearer "))return json({ok:false,message:"Login required"},401);
+  const userClient=createClient(url,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:authHeader}}});
+  const {data:auth,error:authError}=await userClient.auth.getUser();if(authError||!auth.user)return json({ok:false,message:"Login required"},401);
+  userId=auth.user.id;
+ }
  const {data:settings,error:settingsError}=await admin.from("settings").select("*").eq("user_id",userId).single();
  if(settingsError||!settings)return json({ok:false,message:"Publishing settings not found."},400);
  if(settings.emergency_stop||settings.automation_paused)return json({ok:false,message:"Automation is paused. Resume it before scanning."});
