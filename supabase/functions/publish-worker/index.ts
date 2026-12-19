@@ -73,7 +73,7 @@ async function publishYoutube(job: any) {
   const title = fill(settings.title_template || "{{file_name}}", video.name).slice(0, 100) || video.name.slice(0, 100);
   const description = fill(settings.caption_template || "{{file_name}}", video.name).slice(0, 5000);
   const metadata = {
-    snippet: { title, description, tags: (settings.youtube_tags ?? []).slice(0, 500), categoryId: "22" },
+    snippet: { title, description, tags: (seo?.tags ?? settings.youtube_tags ?? []).slice(0, 500), categoryId: "22" },
     status: { privacyStatus: settings.youtube_privacy || "private", selfDeclaredMadeForKids: false },
   };
   const start = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
