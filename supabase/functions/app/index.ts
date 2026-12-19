@@ -30,5 +30,5 @@ el("signIn").onclick=signIn;el("signUp").onclick=signUp;el("drive").onclick=()=>
 </script></body></html>`;
 Deno.serve((req) => {
   if (req.method !== "GET") return new Response("Method not allowed", { status: 405 });
-  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 });
