@@ -30,6 +30,6 @@ function Setup(){
     {<Button className="mt-5 w-full" disabled={connect.isPending} onClick={()=>connect.mutate(card.provider)}>{connect.isPending?"Opening secure sign-in…":card.account?.status==="connected"?"Reconnect":"Connect"} <ExternalLink/></Button>}{card.provider==="youtube"&&card.account?.status==="connected"&&<Button variant="outline" className="mt-2 w-full" disabled={toggle.isPending} onClick={()=>toggle.mutate("youtube")}>{data.settings.youtube_enabled?"Disable YouTube publishing":"Enable YouTube publishing"}</Button>}
    </CardContent></Card>)}
   </div>
-  <p className="mt-6 rounded-xl border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground">Google OAuth requires these Supabase Function Secrets: GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, META_APP_ID, META_APP_SECRET and TOKEN_ENCRYPTION_KEY. The Google Cloud OAuth redirect URI must be exactly <span className="break-all font-mono">https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/oauth</span>.</p>
+  <p className="mt-6 rounded-xl border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground">For Google Drive and YouTube, add GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET and TOKEN_ENCRYPTION_KEY in Supabase Function Secrets. For Instagram, add META_APP_ID and META_APP_SECRET separately after configuring a Meta app. The Google Cloud OAuth redirect URI must be exactly <span className="break-all font-mono">https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/oauth</span>.</p>
  </AppShell>;
 }
