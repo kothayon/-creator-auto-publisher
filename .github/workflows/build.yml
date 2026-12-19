@@ -23,14 +23,14 @@ jobs:
       - name: Build app
         run: bun run build
         env:
-          VITE_SUPABASE_URL: https://placeholder.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: placeholder-public-key-for-build-only
-          SUPABASE_URL: https://placeholder.supabase.co
-          SUPABASE_PUBLISHABLE_KEY: placeholder-public-key-for-build-only
+          VITE_SUPABASE_URL: https://ybrrixebqkehdtlcsgux.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_nEkQ-vF9pOKGQOqNF3f1_w_liWNNNbD
+          SUPABASE_URL: https://ybrrixebqkehdtlcsgux.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_nEkQ-vF9pOKGQOqNF3f1_w_liWNNNbD
       - name: Run tests
         run: bun run test
         env:
-          VITE_SUPABASE_URL: https://placeholder.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: placeholder-public-key-for-build-only
-          SUPABASE_URL: https://placeholder.supabase.co
-          SUPABASE_PUBLISHABLE_KEY: placeholder-public-key-for-build-only
+          VITE_SUPABASE_URL: https://ybrrixebqkehdtlcsgux.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_nEkQ-vF9pOKGQOqNF3f1_w_liWNNNbD
+          SUPABASE_URL: https://ybrrixebqkehdtlcsgux.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_nEkQ-vF9pOKGQOqNF3f1_w_liWNNNbD
