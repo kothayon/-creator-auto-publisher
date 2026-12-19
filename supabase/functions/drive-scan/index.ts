@@ -62,7 +62,7 @@ Deno.serve(async(req)=>{
  const enabledPlatforms=[...(settings.youtube_enabled?["youtube"]:[]),...(settings.instagram_enabled?["instagram"]:[])];
  const {data:videoRows}=await admin.from("videos").select("id,name,detected_at").eq("user_id",userId).order("detected_at",{ascending:true}).limit(2000);
  const {data:existingJobs}=await admin.from("publication_jobs").select("video_id,platform").eq("user_id",userId);
- const alreadyQueued=new Set((existingJobs??[]).map(j=>j.video_id));
+ const alreadyQueued=new Set((existingJobs??[]).map(j=>j.video_id+":"+j.platform));
  const timezone=settings.timezone||"Asia/Kolkata";
  const dayKey=(date:Date)=>new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
  const today=dayKey(new Date());
@@ -70,11 +70,12 @@ Deno.serve(async(req)=>{
  const videosAlreadyScheduledToday=new Set((todayJobs??[]).filter(j=>dayKey(new Date(j.created_at))===today).map(j=>j.video_id));
  const dailyCap=Math.max(0,Number(settings.daily_cap??3));
  const remaining=Math.max(0,dailyCap-videosAlreadyScheduledToday.size);
- const candidates=(videoRows??[]).filter(v=>!alreadyQueued.has(v.id)).slice(0,remaining);
+ const candidates=(videoRows??[]).filter(v=>enabledPlatforms.some(platform=>!alreadyQueued.has(v.id+":"+platform))).slice(0,remaining);
  let jobsAdded=0;
  for(const [videoIndex,video] of candidates.entries())for(const platform of enabledPlatforms){
+  if(alreadyQueued.has(video.id+":"+platform))continue;
   const {error}=await admin.from("publication_jobs").insert({user_id:userId,video_id:video.id,platform,status:"queued",scheduled_for:new Date(Date.now()+videoIndex*60*60*1000).toISOString()});
-  if(!error)jobsAdded++;
+  if(!error){jobsAdded++;alreadyQueued.add(video.id+":"+platform);}
  }
  await admin.from("settings").update({last_polled_at:new Date().toISOString()}).eq("user_id",userId);
  await admin.from("activity_logs").insert({user_id:userId,event_type:"drive.scan_completed",severity:"success",message:"Drive scan found "+files.length+" video files; "+newVideos+" new videos and "+jobsAdded+" publication jobs queued."});
