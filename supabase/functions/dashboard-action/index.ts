@@ -28,7 +28,11 @@ Deno.serve(async(req)=>{
   await admin.from("activity_logs").insert({user_id:userId,event_type:"automation."+action,severity:action==="emergency_stop"?"warning":"info",message});
   return json({ok:true,message});
  }
- if(body.action==="scan_drive")return json({ok:false,message:"Google Drive OAuth and secure token refresh are not configured yet. No files were scanned or uploaded."});
+ if(body.action==="scan_drive"){
+  const scan=await fetch(url+"/functions/v1/drive-scan",{method:"POST",headers:{"Authorization":authHeader,"apikey":anon,"Content-Type":"application/json"},body:"{}"});
+  const result=await scan.json().catch(()=>({ok:false,message:"Drive scan returned an unreadable response."}));
+  return json(result,scan.status);
+ }
  if(body.action==="retry")return json({ok:false,message:"Publishing worker is not active yet. Retry was not queued and no post was sent."});
  return json({ok:false,message:"Unknown action"},400);
 });
