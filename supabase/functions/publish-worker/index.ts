@@ -54,6 +54,16 @@ function fill(template: string, fileName: string) {
   const clean = fileName.replace(/\.[^.]+$/, "");
   return template.replaceAll("{{file_name}}", clean).replaceAll("{{original_file_name}}", fileName).trim();
 }
+function makeSeo(name: string) {
+  const base = name.replace(/\.[^.]+$/, "").replace(/[._-]+/g, " ").replace(/\s+/g, " ").trim();
+  const clean = base.replace(/\b(?:[a-f0-9]{12,}|\d{8,})\b/gi, "").replace(/\s+/g, " ").trim();
+  const words = clean.split(/\s+/).filter((x) => x.length > 2);
+  const readable = words.join(" ").slice(0, 82) || "New Short Video";
+  const title = (readable + " #Shorts").slice(0, 100);
+  const tags = [...new Set([...words.map((x) => x.toLowerCase().replace(/[^a-z0-9]/g, "")), "shorts", "youtube shorts", "short video"])].filter(Boolean).slice(0, 20);
+  const description = [readable, "", "Watch the video and share your thoughts in the comments.", "Subscribe for more Shorts.", "", "#Shorts #YouTubeShorts"].join("\n").slice(0, 4900);
+  return { title, description, tags };
+}
 async function publishYoutube(job: any) {
   const { data: video, error: videoError } = await admin.from("videos").select("id,drive_file_id,name,mime_type,size_bytes").eq("id", job.video_id).eq("user_id", job.user_id).single();
   if (videoError || !video) throw new Error("Source video record not found");
@@ -70,7 +80,15 @@ async function publishYoutube(job: any) {
     const detail = await media.text().catch(() => "");
     throw new Error("Could not download source video from Drive (" + media.status + "): " + detail.slice(0, 300));
   }
-  const { data: seo } = await admin.from("video_seo").select("title,description,tags").eq("video_id", video.id).eq("user_id", job.user_id).maybeSingle();
+  let { data: seo } = await admin.from("video_seo").select("title,description,tags").eq("video_id", video.id).eq("user_id", job.user_id).maybeSingle();
+  if (!seo) {
+    const generated = makeSeo(video.name);
+    const { data: saved, error: seoError } = await admin.from("video_seo").upsert({
+      user_id: job.user_id, video_id: video.id, ...generated, generated_at: new Date().toISOString()
+    }, { onConflict: "video_id" }).select("title,description,tags").single();
+    if (seoError) throw new Error("Could not save generated SEO: " + seoError.message);
+    seo = saved;
+  }
   const title = (seo?.title || fill(settings.title_template || "{{file_name}}", video.name)).slice(0, 100) || video.name.slice(0, 100);
   const description = (seo?.description || fill(settings.caption_template || "{{file_name}}", video.name)).slice(0, 5000);
   const metadata = {
