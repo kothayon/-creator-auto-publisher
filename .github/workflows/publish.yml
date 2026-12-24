@@ -17,77 +17,26 @@ jobs:
       - name: Scan connected Google Drive folders
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 * * * *'
         env:
-          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
+          PUBLISH_WORKER_SECRET: \${{ secrets.PUBLISH_WORKER_SECRET }}
         run: |
           if [ -z "$PUBLISH_WORKER_SECRET" ]; then
             echo "::error::Add PUBLISH_WORKER_SECRET to GitHub Actions repository secrets."
             exit 1
           fi
-          # Retry only Supabase's transient 546 compute-resource response.
+          # Retry transient Supabase 546 compute-resource errors up to two times.
           for attempt in 1 2 3; do
-            response=$(curl --silent --show-error --write-out "\\n%{http_code}" \
+            http_code=$(curl --silent --show-error --output /tmp/scheduled-scan-response.txt --write-out '%{http_code}' \
               --request POST \
               --header "Content-Type: application/json" \
               --header "x-publish-worker-secret: $PUBLISH_WORKER_SECRET" \
               --data '{}' \
-              "https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/scheduled-scan") || {
-                echo "::error::Could not reach scheduled-scan."
-                exit 1
-              }
-            http_code="${response##*
-
-      - name: Build daily automation report
-        if: github.event_name == 'schedule' && github.event.schedule == '15 3 * * *'
-        env:
-          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
-        run: |
-          curl --fail-with-body --silent --show-error \
-            --request POST \
-            --header "Content-Type: application/json" \
-            --header "x-publish-worker-secret: $PUBLISH_WORKER_SECRET" \
-            --data '{}' \
-            "https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/daily-report"
-      - name: Process due publication jobs
-        env:
-          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
-        run: |
-          curl --fail-with-body --silent --show-error \
-            --request POST \
-            --header "Content-Type: application/json" \
-            --header "x-publish-worker-secret: $PUBLISH_WORKER_SECRET" \
-            --data '{}' \
-            "https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/publish-worker"
-\\n'}"
-            response_body="${response%
-
-      - name: Build daily automation report
-        if: github.event_name == 'schedule' && github.event.schedule == '15 3 * * *'
-        env:
-          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
-        run: |
-          curl --fail-with-body --silent --show-error \
-            --request POST \
-            --header "Content-Type: application/json" \
-            --header "x-publish-worker-secret: $PUBLISH_WORKER_SECRET" \
-            --data '{}' \
-            "https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/daily-report"
-      - name: Process due publication jobs
-        env:
-          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
-        run: |
-          curl --fail-with-body --silent --show-error \
-            --request POST \
-            --header "Content-Type: application/json" \
-            --header "x-publish-worker-secret: $PUBLISH_WORKER_SECRET" \
-            --data '{}' \
-            "https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/publish-worker"
-\\n'*}"
+              "https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/scheduled-scan") || exit 1
+            cat /tmp/scheduled-scan-response.txt
             if [ "$http_code" = "546" ] && [ "$attempt" -lt 3 ]; then
-              echo "scheduled-scan hit a temporary resource limit (546); retry $attempt/2 in 20 seconds."
+              echo "scheduled-scan hit a temporary resource limit (546); retrying in 20 seconds."
               sleep 20
               continue
             fi
-            printf '%s\\n' "$response_body"
             if [ "$http_code" -lt 200 ] || [ "$http_code" -ge 300 ]; then
               echo "::error::scheduled-scan returned HTTP $http_code."
               exit 1
@@ -98,7 +47,7 @@ jobs:
       - name: Build daily automation report
         if: github.event_name == 'schedule' && github.event.schedule == '15 3 * * *'
         env:
-          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
+          PUBLISH_WORKER_SECRET: \${{ secrets.PUBLISH_WORKER_SECRET }}
         run: |
           curl --fail-with-body --silent --show-error \
             --request POST \
@@ -106,9 +55,10 @@ jobs:
             --header "x-publish-worker-secret: $PUBLISH_WORKER_SECRET" \
             --data '{}' \
             "https://ybrrixebqkehdtlcsgux.supabase.co/functions/v1/daily-report"
+
       - name: Process due publication jobs
         env:
-          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
+          PUBLISH_WORKER_SECRET: \${{ secrets.PUBLISH_WORKER_SECRET }}
         run: |
           curl --fail-with-body --silent --show-error \
             --request POST \
