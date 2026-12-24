@@ -17,7 +17,7 @@ jobs:
       - name: Scan connected Google Drive folders
         if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 * * * *'
         env:
-          PUBLISH_WORKER_SECRET: \${{ secrets.PUBLISH_WORKER_SECRET }}
+          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
         run: |
           if [ -z "$PUBLISH_WORKER_SECRET" ]; then
             echo "::error::Add PUBLISH_WORKER_SECRET to GitHub Actions repository secrets."
@@ -47,7 +47,7 @@ jobs:
       - name: Build daily automation report
         if: github.event_name == 'schedule' && github.event.schedule == '15 3 * * *'
         env:
-          PUBLISH_WORKER_SECRET: \${{ secrets.PUBLISH_WORKER_SECRET }}
+          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
         run: |
           curl --fail-with-body --silent --show-error \
             --request POST \
@@ -58,7 +58,7 @@ jobs:
 
       - name: Process due publication jobs
         env:
-          PUBLISH_WORKER_SECRET: \${{ secrets.PUBLISH_WORKER_SECRET }}
+          PUBLISH_WORKER_SECRET: ${{ secrets.PUBLISH_WORKER_SECRET }}
         run: |
           curl --fail-with-body --silent --show-error \
             --request POST \
